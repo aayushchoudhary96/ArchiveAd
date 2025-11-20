@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archive Ads Generator</title>
+  <style>
+    :root { --primary: #c0392b; --primary-hover: #a93226; --bg: #ffffff; --text: #2c3e50; --border: #dcdcdc; --success: #27ae60; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f9fafb; color: var(--text); margin: 0; padding: 40px 20px; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 100%; max-width: 600px; background: #ffffff; }
+    h1 { margin: 0 0 40px 0; font-size: 28px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
+    .form-group { margin-bottom: 25px; }
+    label { display: block; margin-bottom: 10px; font-size: 15px; font-weight: 700; color: #333; }
+    input[type="text"] { width: 100%; padding: 16px; font-size: 16px; border: 2px solid #eee; border-radius: 12px; outline: none; box-sizing: border-box; background: #fcfcfc; color: #333; transition: border-color 0.2s; }
+    input[type="text"]:focus { border-color: #ccc; background: #fff; }
+    .form-disabled { opacity: 0.6; pointer-events: none; }
+    .btn-container { display: flex; flex-direction: column; gap: 10px; margin-top: 30px; }
+    .main-btn { width: 100%; padding: 18px; font-size: 16px; font-weight: 700; color: white; background-color: var(--primary); border: none; border-radius: 10px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 6px rgba(192, 57, 43, 0.2); }
+    .main-btn:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+    .main-btn:disabled { background-color: #95a5a6; cursor: not-allowed; transform: none; box-shadow: none; }
+    .stop-btn { display: none; width: 100%; padding: 15px; font-size: 15px; font-weight: 600; color: #c0392b; background-color: transparent; border: 2px solid #f2f2f2; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+    .stop-btn:hover { background-color: #fff5f5; border-color: #e6b0aa; }
+    #progress-section { display: none; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .step-row { display: flex; align-items: center; gap: 15px; margin-bottom: 18px; font-size: 16px; font-weight: 600; color: #7f8c8d; }
+    .step-row.done { color: #2c3e50; }
+    .checkbox-circle { width: 24px; height: 24px; border: 2px solid #e0e0e0; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.3s; background: #fff; }
+    .step-row.done .checkbox-circle { background: var(--success); border-color: var(--success); }
+    .step-row.done .checkbox-circle::after { content: "✓"; color: white; font-size: 14px; font-weight: bold; }
+    .step-row.active .checkbox-circle { border-color: var(--success); box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.1); }
+    #final-link { display: none; text-align: center; margin-top: 25px; padding: 18px; background: #ebfbee; color: #27ae60; font-weight: 700; text-decoration: none; border-radius: 10px; font-size: 16px; transition: 0.2s; }
+    #final-link:hover { background: #d4efda; }
+    #modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(3px); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-content { background: white; padding: 30px; width: 90%; max-width: 450px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    @keyframes popIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .video-preview { display: flex; align-items: center; gap: 15px; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
+    .video-preview img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; }
+    .video-info-text { font-size: 15px; font-weight: 700; line-height: 1.4; color: #2c3e50; }
+    .format-list { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; }
+    .format-card { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border: 2px solid #f0f0f0; border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+    .format-card:hover { border-color: var(--primary); background: #fffbfb; }
+    .fmt-main { font-weight: 700; font-size: 16px; color: #2c3e50; }
+    .fmt-sub { font-size: 13px; color: #95a5a6; margin-top: 2px; }
+    .fmt-badge { background: #edf2f7; color: #4a5568; padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+    .fmt-badge.high-fps { background: #e6fffa; color: #047857; }
+    .close-modal { width: 100%; padding: 15px; margin-top: 20px; background: transparent; color: #7f8c8d; border: none; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Archive Ads Generator</h1>
+    <div id="input-form">
+      <div class="form-group">
+        <label>YouTube URL</label>
+        <input id="url" type="text" placeholder="Paste YouTube link here..." />
+      </div>
+      <div class="form-group">
+        <label>Caption (Center)</label>
+        <input id="caption" type="text" placeholder="e.g. Ad you can't skip" />
+      </div>
+      <div class="form-group">
+        <label>Brand Name (Top Left)</label>
+        <input id="brand" type="text" placeholder="e.g. ArchiveAds" />
+      </div>
+      <div class="btn-container">
+        <button id="action-btn" class="main-btn">Find Video Options</button>
+        <button id="stop-btn" class="stop-btn">Stop Generation</button>
+      </div>
+    </div>
+
+    <div id="progress-section">
+      <div class="step-row" id="step-download"><div class="checkbox-circle"></div> <span>Downloading High-Res Streams</span></div>
+      <div class="step-row" id="step-template"><div class="checkbox-circle"></div> <span>Processing Template (FFmpeg)</span></div>
+      <div class="step-row" id="step-ready"><div class="checkbox-circle"></div> <span>Finalizing</span></div>
+      <a id="final-link" href="#" target="_blank">Download Video Now</a>
+    </div>
+  </div>
+
+  <div id="modal-overlay">
+    <div class="modal-content">
+      <div class="video-preview">
+        <img id="modal-thumb" src="" />
+        <div class="video-info-text" id="modal-title">Loading...</div>
+      </div>
+      <label style="margin-bottom:15px; font-size:14px; color:#7f8c8d;">Select Quality to Begin:</label>
+      <div class="format-list" id="format-list"></div>
+      <button onclick="closeModal()" class="close-modal">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('url');
+    const captionInput = document.getElementById('caption');
+    const brandInput = document.getElementById('brand');
+    const actionBtn = document.getElementById('action-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const inputForm = document.getElementById('input-form');
+    const modalOverlay = document.getElementById('modal-overlay');
+    const modalThumb = document.getElementById('modal-thumb');
+    const modalTitle = document.getElementById('modal-title');
+    const formatList = document.getElementById('format-list');
+    const progressSection = document.getElementById('progress-section');
+    const finalLink = document.getElementById('final-link');
+
+    let pollInterval = null;
+    let isProcessing = false;
+
+    actionBtn.addEventListener('click', async () => {
+      const url = urlInput.value.trim();
+      if (!url) return alert("Please enter a YouTube URL");
+      actionBtn.disabled = true;
+      actionBtn.textContent = "Analyzing Video...";
+      try {
+        const res = await fetch('/get-info', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url }) });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error);
+        
+        modalThumb.src = data.thumbnail;
+        modalTitle.textContent = data.title;
+        renderFormats(data.formats);
+        modalOverlay.style.display = 'flex';
+      } catch (err) { alert("Error: " + err.message); } 
+      finally { actionBtn.disabled = false; actionBtn.textContent = "Find Video Options"; }
+    });
+
+    async function startJob(height, fps) {
+      closeModal();
+      isProcessing = true;
+      urlInput.classList.add('form-disabled');
+      captionInput.classList.add('form-disabled');
+      brandInput.classList.add('form-disabled');
+      actionBtn.style.display = 'none';
+      stopBtn.style.display = 'block';
+      progressSection.style.display = 'block';
+      resetSteps();
+
+      try {
+        const res = await fetch('/start', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ url: urlInput.value.trim(), caption: captionInput.value.trim(), brandName: brandInput.value.trim(), targetHeight: height, targetFps: fps })
+        });
+        const data = await res.json();
+        if(!data.success) throw new Error(data.error);
+        pollInterval = setInterval(() => checkProgress(data.jobId), 1500);
+      } catch (err) { alert("Failed to start: " + err.message); resetUI(); }
+    }
+
+    async function checkProgress(jobId) {
+      try {
+        const res = await fetch(`/status/${jobId}`);
+        const data = await res.json();
+        if (data.steps) {
+          updateStep('step-download', data.steps.download);
+          updateStep('step-template', data.steps.template);
+          updateStep('step-ready', data.steps.ready);
+        }
+        if (data.fileUrl) {
+          finishJob(data.fileUrl);
+        } else if (data.error) {
+          alert("Error: " + data.error);
+          resetUI();
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function renderFormats(formats) {
+      formatList.innerHTML = '';
+      if(formats.length === 0) { formatList.innerHTML = '<div style="text-align:center; color:red;">No compatible formats found.</div>'; return; }
+      formats.forEach(fmt => {
+        const div = document.createElement('div');
+        div.className = 'format-card';
+        const isHighFps = fmt.fps >= 50;
+        const badgeClass = isHighFps ? 'fmt-badge high-fps' : 'fmt-badge';
+        div.innerHTML = `<div><div class="fmt-main">${fmt.height}p</div><div class="fmt-sub">${Math.round(fmt.bitrate/1000)} kbps • MP4</div></div><div class="${badgeClass}">${fmt.fps} FPS</div>`;
+        div.onclick = () => startJob(fmt.height, fmt.fps);
+        formatList.appendChild(div);
+      });
+    }
+
+    function updateStep(id, isDone) {
+      const el = document.getElementById(id);
+      if (isDone) { el.classList.add('done'); el.classList.remove('active'); } 
+      else if (!el.classList.contains('done') && el.previousElementSibling?.classList.contains('done')) { el.classList.add('active'); }
+    }
+
+    function finishJob(url) {
+      clearInterval(pollInterval);
+      stopBtn.style.display = 'none';
+      finalLink.href = url;
+      
+      // --- UPDATED: Extract filename from URL to match server's clean name ---
+      const serverFilename = url.split('/').pop();
+      finalLink.setAttribute('download', serverFilename);
+      
+      finalLink.style.display = 'block';
+      actionBtn.textContent = "Create New Video";
+      actionBtn.style.display = 'block';
+      actionBtn.disabled = false;
+      urlInput.classList.remove('form-disabled');
+      captionInput.classList.remove('form-disabled');
+      brandInput.classList.remove('form-disabled');
+    }
+
+    stopBtn.addEventListener('click', () => { if(confirm("Stop current process?")) resetUI(); });
+
+    function resetUI() {
+      clearInterval(pollInterval);
+      isProcessing = false;
+      urlInput.classList.remove('form-disabled');
+      captionInput.classList.remove('form-disabled');
+      brandInput.classList.remove('form-disabled');
+      actionBtn.style.display = 'block';
+      actionBtn.disabled = false;
+      actionBtn.textContent = "Find Video Options";
+      stopBtn.style.display = 'none';
+      progressSection.style.display = 'none';
+      finalLink.style.display = 'none';
+      resetSteps();
+    }
+
+    function resetSteps() {
+      ['step-download', 'step-template', 'step-ready'].forEach(id => { const el = document.getElementById(id); el.classList.remove('done', 'active'); });
+    }
+    function closeModal() { modalOverlay.style.display = 'none'; }
+  </script>
+</body>
+</html>
